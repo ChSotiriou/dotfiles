@@ -81,6 +81,7 @@ alias xd="ls /usr/share/xsessions"
 # opening common files
 alias pdf='$READER'
 alias img='nsxiv -a'
+alias open='xdg-open'
 
 # utilities
 alias sx='startx'
