@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -u
+
+EXISTING=$(hyprctl monitors all | awk '/^Monitor HEADLESS-/ {print $2}')
+
+if [ -n "$EXISTING" ]; then
+    pkill -x wayvnc 2>/dev/null
+    for _ in 1 2 3 4 5; do
+        pgrep -x wayvnc >/dev/null 2>&1 || break
+        sleep 0.1
+    done
+    rm -f /run/user/1000/wayvncctl
+    for out in $EXISTING; do
+        hyprctl output remove "$out" >/dev/null 2>&1
+    done
+    notify-send "Tablet Display" "Disconnected headless output(s)"
+    exit 0
+fi
+
+hyprctl output create headless >/dev/null
+sleep 0.5
+
+OUTPUT=$(hyprctl monitors all | awk '/^Monitor HEADLESS-/ {print $2}' | tail -n1)
+if [ -z "$OUTPUT" ]; then
+    notify-send "Tablet Display" "Failed to create headless output"
+    exit 1
+fi
+
+rm -f /run/user/1000/wayvncctl
+wlr-randr --output eDP-1 --pos 0,0 \
+          --output "$OUTPUT" --custom-mode 2304x1440@60Hz --scale 1.5 --pos -1536,0
+
+adb reverse tcp:5900 tcp:5900 >/dev/null 2>&1
+wayvnc --output="$OUTPUT" 127.0.0.1 5900 &
+
+notify-send "Tablet Display" "Started on $OUTPUT"
